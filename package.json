@@ -1,0 +1,43 @@
+{
+  "name": "ohlcv-stream",
+  "version": "0.1.0",
+  "description": "Streaming OHLCV candles from trades: several intervals at once, out-of-order trades, bounded memory. No dependencies.",
+  "license": "MIT",
+  "author": "Elia B",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/eliab-dev/ohlcv-stream.git"
+  },
+  "keywords": [
+    "ohlcv",
+    "candles",
+    "candlestick",
+    "market-data",
+    "trading",
+    "streaming"
+  ],
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test test/*.test.ts",
+    "bench": "node bench/throughput.ts",
+    "prepare": "npm run build"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.1",
+    "typescript": "5.9.3"
+  }
+}
