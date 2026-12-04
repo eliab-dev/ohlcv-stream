@@ -1,6 +1,7 @@
 {
   "name": "ohlcv-stream",
   "version": "0.1.0",
+  "private": true,
   "description": "Streaming OHLCV candles from trades: several intervals at once, out-of-order trades, bounded memory. No dependencies.",
   "license": "MIT",
   "author": "Elia B",

@@ -12,7 +12,9 @@ type Mutable = { -readonly [K in keyof Candle]: Candle[K] };
  *
  * Gap-filled candles (`trades === 0`) only carry the price through intervals without
  * trades. They never change a longer candle that has trades, so resampling gap-filled
- * 1m candles gives the same result as building the longer candles from the trades.
+ * 1m candles gives the same prices and trade counts as building the longer candles from
+ * the trades. Volumes are sums of floating-point numbers in a different order, so they
+ * can differ in the last bits; with integer amounts they are exact.
  */
 export function resample(candles: Iterable<Candle>, interval: number | string): Candle[] {
   const ms = parseInterval(interval);

@@ -59,6 +59,24 @@ test('a trade is accepted exactly when it is within lateness of the newest', () 
   }
 });
 
+test('with fractional amounts, resampled prices and counts are identical and volumes agree', () => {
+  const close = (a: number, b: number) => Math.abs(a - b) <= 1e-9 * Math.max(1, Math.abs(a), Math.abs(b));
+  for (let seed = 1; seed <= 10; seed++) {
+    const next = random(seed);
+    const arrivals = trades(next, 3_000).map((t) => ({ ...t, price: t.price / 7, size: t.size / 3 }));
+    const s = run(arrivals, { lateness: 0 });
+    const direct = s.candles('1h');
+    const resampled = resample(s.candles('1m'), '1h');
+    assert.equal(resampled.length, direct.length, `seed ${seed}`);
+    resampled.forEach((r, i) => {
+      const { volume, quoteVolume, ...rest } = r;
+      const { volume: dv, quoteVolume: dq, ...drest } = direct[i]!;
+      assert.deepEqual(rest, drest, `seed ${seed}, candle ${i}`);
+      assert.ok(close(volume, dv) && close(quoteVolume, dq), `seed ${seed}, candle ${i}: volumes ${volume}/${dv}, ${quoteVolume}/${dq}`);
+    });
+  }
+});
+
 test('resample checks its input order', () => {
   const c = { start: 0, open: 1, high: 1, low: 1, close: 1, volume: 1, quoteVolume: 1, trades: 1 };
   assert.throws(() => resample([c, c], '1h'), RangeError);

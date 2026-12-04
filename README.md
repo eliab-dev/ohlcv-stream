@@ -2,12 +2,16 @@
 
 Builds OHLCV candles from a live stream of trades, at several intervals at once.
 
-- **Out-of-order trades.** A trade may arrive up to `lateness` milliseconds behind the newest one and still lands in the right candle. Open and close follow trade time, not arrival order.
-- **Exact closing rules.** A candle closes once, in order, when the stream's clock passes the end of its interval plus `lateness`. Trades too late for a closed candle are rejected and counted, never silently merged.
+- **Out-of-order trades.** A trade may arrive up to `lateness` milliseconds behind the newest one and still land in the right candle. Open and close follow trade time, not arrival order.
+- **Exact closing rules.** A candle closes once, in order, when the stream's clock reaches the end of its interval plus `lateness`. Trades too late for a closed candle are rejected and counted, never silently merged.
 - **No holes.** Optional gap filling gives flat candles at the previous close for intervals without trades.
 - **Bounded memory.** A fixed number of closed candles is kept per interval.
-- **Resampling.** `resample` turns 1m candles into 5m, 1h or 1d candles. The result equals candles built directly from the trades, and the tests check this.
-- No dependencies. Written in TypeScript; runs on Node.js 22.18 or later.
+- **Resampling.** `resample` turns 1m candles into 5m, 1h or 1d candles. Open, high, low, close and trade counts are identical to candles built directly from the trades. Volumes match up to floating-point rounding, and exactly for integer amounts. The tests check both.
+- **No dependencies.** Written in TypeScript; runs on Node.js 22.18 or later.
+
+```sh
+npm install github:eliab-dev/ohlcv-stream   # builds on install
+```
 
 ```ts
 import { CandleStream } from 'ohlcv-stream';
@@ -29,10 +33,10 @@ chart.update(stream.current('1m'));
 
 ## How it works
 
-| Topic | Behaviour |
+| Topic | Behavior |
 |---|---|
 | Intervals | Milliseconds, or `"15s"`, `"1m"`, `"4h"`, `"1d"`. Aligned to the Unix epoch, so `1d` candles start at 00:00 UTC. |
-| Clock | `watermark` is the newest trade time seen, or a later time passed to `advance`. It never goes back. |
+| Clock | `watermark` is the newest trade time seen, or a later time passed to `advance`. It never goes back, so a single trade stamped far in the future makes every later trade late: validate timestamps before `add`. |
 | Acceptance | A trade is accepted if `time >= watermark - lateness`; otherwise `add` returns `'late'`. Trades with a non-finite value, a price of 0 or less, or a negative size return `'invalid'`. |
 | Open and close | The earliest and latest trade by time. Among trades with the same time, the first to arrive opens and the last to arrive closes. |
 | Closing | A candle closes when `watermark - lateness` reaches the end of its interval, and `onClose` is called once for it. Closed candles never change. |
@@ -56,14 +60,15 @@ chart.update(stream.current('1m'));
 
 ```sh
 npm ci
-npm test          # node:test, no test framework
+npm test          # Node's built-in test runner, no third-party framework
 npm run typecheck
 npm run bench
 ```
 
 The property tests generate seeded random trade streams, then shuffle each one within the lateness window. They check that:
 - the candles match a straightforward reference: sort the trades by time, then group them;
-- resampled 1m and 5m candles equal 1h candles built directly, with and without gap filling;
+- resampled 1m and 5m candles equal 1h candles built directly, with and without gap filling (integer amounts, so volumes compare exactly);
+- with fractional prices and sizes, the same holds for prices and counts, and volumes agree to within floating-point rounding;
 - a trade is accepted exactly when it is within `lateness` of the newest.
 
 `npm run bench` measures throughput on your machine. With four intervals it handles a few million trades per second on one core.
